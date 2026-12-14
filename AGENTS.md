@@ -9,7 +9,7 @@ it safely.
 DirOpusReImagined ("DORI"), a two-panel file manager inspired by Directory Opus 4 on the Amiga, in C# on .NET 10
 (`net10.0`) and Avalonia 11.3. It runs on Windows, macOS and Linux. It browses local folders, archives (through
 `SharpCompress`) and cloud storage (through rclone), and previews files with the author's `SyntaxColorizer`
-control. The version is set in `DirOpusReImagined.csproj` (`AssemblyVersion`, currently 0.1.37.0).
+control. The version is set in `DirOpusReImagined.csproj` (`AssemblyVersion`, currently 0.1.38.0).
 
 ## Commands
 
@@ -28,6 +28,10 @@ dotnet test tests/DirOpusReImagined.Tests         # xUnit suite; also run by CI 
   `FileUtility` helpers. Each disk test uses its own temp folder (`TempDir`). The main csproj sits at the root and
   globs `**/*.cs`, so it removes `tests/**`; keep that if you add test projects. Tests skipped with a `BUG:`
   reason pin known defects; fix the code, then remove the `Skip`.
+
+```bash
+docs/manual/build.sh                              # the user guide: DORI-User-Guide.docx and .pdf (Node + LibreOffice)
+```
 
 - **Scaling:** `DisplayScaling.Bootstrap` reads `--scale` first, then the `AVALONIA_GLOBAL_SCALE_FACTOR` and
   `AVALONIA_SCREEN_SCALE_FACTORS` environment variables.
@@ -191,13 +195,20 @@ Everything sits at the repository root; there is no `src/` folder.
       archives (adds, removes, renames) in one rewrite via a temp file; each provider write method is a full
       rewrite, so bulk work goes through `ArchiveEdit` batches (`FileOperation.ArchiveTransfer`, `DeleteBatch`,
       archive renames in `ApplyRenamePlanDetailedAsync`). `Archive/ArchiveCreator` writes new archives.
-    - `Rclone/RcloneFileProvider` handles `cloud://` paths.
+    - `Rclone/RcloneFileProvider` handles `cloud://` paths, and `sftp://` paths to Linux servers.
   - `OperationQueue`, `TransferCoordinator`, `TransferItem`, `ConflictScanner` and `ConflictResolution` run copies
     and moves off the UI thread with progress and conflict handling.
   - `Preview/`: `PreviewRegistry` and one `IPreviewProvider` per kind of file (images, PDF, Office, archives,
     media, and a byte fallback that always comes last).
   - `Rclone/`: the rclone client, daemon, list cache and remote manager. `RcloneBinaryManager` can download a
-    pinned rclone version from `downloads.rclone.org`.
+    pinned rclone version from `downloads.rclone.org`. `CloudPath` parses both `cloud://remote/path` and
+    `sftp://server/path` (`IsServer`); its `Fs` is "remote:" for a cloud remote and a JSON SFTP description
+    for a server.
+  - `Servers/`: Linux servers. `LinuxServer` and `ServerStore` (the `<Servers>` section of Configuration.xml),
+    `ServerSessions` (this run's passwords, obscured, in memory only; builds the rclone fs), `ServerLogin`
+    (before a panel lists a server: rclone present, password asked for with `ServerPasswordDialog`).
+    `ServersDialog` edits the list. Unlike Connect to Server (`QuickConnect`), which saves an rclone remote
+    with an obscured password, these servers live in Configuration.xml and never reach rclone's config.
 - `DirectoryCompare.cs` (`DirectoryComparer`), `RenameEngine.cs`, `FileSearch.cs`, `TrashService.cs`,
   `ThemeManager.cs`, `ExecutableDetector.cs` and `FileUtility.cs`: logic used by the main window and dialogs.
 - `SystemInfo/`: memory information and the "open terminal here" launcher.
@@ -233,11 +244,22 @@ Everything sits at the repository root; there is no `src/` folder.
 - **Tracked build output.** A few files under `bin/Debug/net7.0` and `bin/Debug/net8.0` (icons and a config) are
   committed. Leave them alone, and don't commit other build output.
 
+- **Server passwords never touch disk.** A server is sent to rclone as an on-the-fly JSON fs with each call
+  (`ServerSessions.FsSpec`), never through rclone's `config/create`. `{ASK}` passwords live only in
+  `ServerSessions` (obscured). `RcloneClient.Redact` hides `pass` in the request log and in error text,
+  because rclone echoes the request in its errors; keep any new logging of rc bodies going through it.
+- **Logging in happens in `FileUtility.PopulateFilePanelAsync`,** so every way of opening a server (☁ menu,
+  typed path, tab, bookmark, Back) asks for its password the same way. A server path used before login
+  throws `ServerNotConnectedException` rather than prompting from a worker thread.
+- **URI paths keep their `scheme://`.** `FileUtility.CollapseSeparators`, `MakePathENVSafe` and
+  `MainWindow.AppendSeparator` leave `cloud://`, `sftp://` and `archive://` alone and use `/` on Windows.
+
 ## Making a change
 
 - Run `dotnet test`, and add tests for new logic that doesn't need a window. UI behaviour still has to be checked by
   running the app on each platform you can.
-- Update `README.md` (features, shortcuts, the overview) to match, and refresh `ScreenShots/` if the look changes.
+- Update `README.md` (features, shortcuts, the overview) and `docs/manual/build.js` (the user guide) to match,
+  run `docs/manual/build.sh`, and refresh `ScreenShots/` if the look changes.
 - Raise `AssemblyVersion` and `FileVersion` together for a release; `publish-all.sh` names the zips from it.
 
 `.github/workflows/build.yml` builds every push and runs `publish-all.sh` once per platform, so CI ships exactly

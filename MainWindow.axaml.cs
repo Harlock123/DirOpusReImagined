@@ -20,6 +20,7 @@ using Avalonia.Input;
 using DirOpusReImagined.FileSystem;
 using DirOpusReImagined.FileSystem.Archive;
 using DirOpusReImagined.FileSystem.Rclone;
+using DirOpusReImagined.FileSystem.Servers;
 using Tomlyn;
 using Bitmap = Avalonia.Media.Imaging.Bitmap;
 using Color = Avalonia.Media.Color;
@@ -181,6 +182,7 @@ namespace DirOpusReImagined
 
             string configFile = FindConfigurationFile();
             _configFilePath = configFile;
+            ServerStore.ConfigPath = configFile;
             if (configFile != null)
             {
                 ApplyButtonSettingsFromXml(configFile, this);
@@ -1216,6 +1218,11 @@ namespace DirOpusReImagined
                 ShowRcloneConfig();
                 return;
             }
+            if (item.Bcontent.ToUpper().Trim() == "%SERVERS%")
+            {
+                ShowServersDialog();
+                return;
+            }
             if (item.Bcontent.ToUpper().Trim() == "%SCRIPT%")
             {
                 // The arguments are the script itself (; between commands), or the path of a .dori file.
@@ -1988,7 +1995,8 @@ namespace DirOpusReImagined
 
         private static string AppendSeparator(string p)
         {
-            if (Environment.OSVersion.Platform == PlatformID.Win32NT)
+            // cloud://, sftp:// and archive:// paths use '/' on every system, Windows included.
+            if (Environment.OSVersion.Platform == PlatformID.Win32NT && !p.Contains("://"))
                 return p.EndsWith(@"\") ? p : p + @"\";
             return p.EndsWith("/") ? p : p + "/";
         }
@@ -2377,6 +2385,9 @@ namespace DirOpusReImagined
                     break;
                 case GridVerb.ConnectServer:
                     OpenConnectServer(left);
+                    break;
+                case GridVerb.LinuxServers:
+                    ShowServersDialog();
                     break;
                 case GridVerb.DesktopIntegration:
                     new DesktopIntegrationWindow().ShowDialog(this);
@@ -2810,9 +2821,9 @@ namespace DirOpusReImagined
         /// </summary>
         private void OpenTerminalAt(string path)
         {
-            if (path.StartsWith(CloudPath.Scheme, StringComparison.OrdinalIgnoreCase))
+            if (CloudPath.IsCloudUri(path))
             {
-                new MessageBox("A terminal can't be opened in a cloud location.\nSelect a local folder first.",
+                new MessageBox("A terminal can't be opened in a cloud or server location.\nSelect a local folder first.",
                     "Terminal").ShowDialog(this);
                 return;
             }
@@ -3135,8 +3146,9 @@ namespace DirOpusReImagined
         /// </summary>
         private void WarmRestoredCloudTabs()
         {
-            bool leftCloud  = CloudPath.IsCloudUri(LPpath.Text ?? "");
-            bool rightCloud = CloudPath.IsCloudUri(RPpath.Text ?? "");
+            // Servers (sftp://) are left out: their panel waits for rclone itself while logging in.
+            bool leftCloud  = CloudPath.IsCloudUri(LPpath.Text ?? "") && !CloudPath.IsServerUri(LPpath.Text ?? "");
+            bool rightCloud = CloudPath.IsCloudUri(RPpath.Text ?? "") && !CloudPath.IsServerUri(RPpath.Text ?? "");
             if (!leftCloud && !rightCloud) return;
 
             Task.Run(async () =>
@@ -3810,8 +3822,8 @@ namespace DirOpusReImagined
             var items = new List<Control>();
             var cp = CloudPath.Parse(path);
 
-            var rootPath = new CloudPath(cp.Remote, "").FullUri;
-            items.Add(CreateBreadcrumbButton($"cloud://{cp.Remote}", rootPath, side));
+            var rootPath = cp.WithPath("").FullUri;
+            items.Add(CreateBreadcrumbButton($"{cp.UriScheme}{cp.Remote}", rootPath, side));
 
             if (string.IsNullOrEmpty(cp.Path))
             {
@@ -3832,7 +3844,7 @@ namespace DirOpusReImagined
                 });
 
                 cumulative = string.IsNullOrEmpty(cumulative) ? seg : $"{cumulative}/{seg}";
-                var fullUri = new CloudPath(cp.Remote, cumulative).FullUri;
+                var fullUri = cp.WithPath(cumulative).FullUri;
                 items.Add(CreateBreadcrumbButton(seg, fullUri, side));
             }
 
@@ -3927,49 +3939,75 @@ namespace DirOpusReImagined
         #endregion
 
         /// <summary>
-        /// Shows a flyout listing the configured rclone cloud remotes; selecting one navigates the
-        /// given panel to cloud://&lt;remote&gt;/ so the user doesn't have to type the URI by hand.
+        /// Shows a flyout listing the Linux servers from Configuration.xml (sftp://) and the configured rclone
+        /// cloud remotes (cloud://); selecting one navigates the given panel there, so nobody has to type the
+        /// URI by hand. "Linux servers…" opens the dialog that adds and edits servers.
         /// </summary>
         private async Task ShowCloudRemotesAsync(Button anchor, string side)
         {
-            if (!RcloneService.IsInstalled())
-            {
-                await new MessageBox(
-                    "rclone is not installed. Use the %RCLONECONFIG% button to add a cloud remote first.",
-                    "rclone Not Installed")
-                    .ShowDialog(this);
-                return;
-            }
-
-            List<string> remotes;
-            try
-            {
-                remotes = await RcloneRemoteManager.ListRemotesAsync();
-            }
-            catch (Exception ex)
-            {
-                await new MessageBox($"Could not list cloud remotes: {ex.Message}", "Error").ShowDialog(this);
-                return;
-            }
-
             var items = new List<object>();
+
+            // The Linux servers kept in Configuration.xml come first: they need no rclone remote, and a
+            // server whose password is {ASK} asks for it when the panel opens it.
+            ServerStore.Reload();
+            foreach (var server in ServerStore.All)
+            {
+                var s = server; // capture per-iteration for the closure
+                var mi = new MenuItem { Header = $"{CloudPath.ServerScheme}{s.Name}/    ({s.Display})" };
+                mi.Click += (_, _) => NavigatePanelTo(side, s.StartUri);
+                items.Add(mi);
+            }
+            var manage = new MenuItem { Header = ServerStore.All.Count == 0 ? "Add a Linux server…" : "Linux servers…" };
+            manage.Click += (_, _) => ShowServersDialog();
+            items.Add(manage);
+            if (ServerStore.All.Any(s => ServerSessions.HasPassword(s.Name)))
+            {
+                var forget = new MenuItem { Header = "Forget server passwords" };
+                forget.Click += (_, _) => ServerSessions.ForgetAll();
+                items.Add(forget);
+            }
             var connect = new MenuItem { Header = "Connect to Server (SFTP, SMB, FTP, WebDAV)…" };
             connect.Click += (_, _) => OpenConnectServer(side == "LP");
             items.Add(connect);
             items.Add(new Separator());
-            if (remotes.Count == 0)
-                items.Add(new MenuItem { Header = "No cloud remotes yet: the %RCLONECONFIG% button adds one", IsEnabled = false });
-            foreach (var name in remotes)
+
+            var remotes = new List<string>();
+            if (!RcloneService.IsInstalled())
             {
-                var remote = name; // capture per-iteration for the closure
-                var mi = new MenuItem { Header = $"{CloudPath.Scheme}{remote}/" };
-                mi.Click += (_, _) => NavigatePanelToCloud(side, remote);
-                items.Add(mi);
+                items.Add(new MenuItem { Header = "Cloud remotes: rclone isn't installed (see %RCLONEDIAG%)", IsEnabled = false });
+            }
+            else
+            {
+                try
+                {
+                    remotes = await RcloneRemoteManager.ListRemotesAsync();
+                }
+                catch (Exception ex)
+                {
+                    items.Add(new MenuItem { Header = $"Could not list cloud remotes: {ex.Message}", IsEnabled = false });
+                }
+
+                if (remotes.Count == 0)
+                    items.Add(new MenuItem { Header = "No cloud remotes yet: the %RCLONECONFIG% button adds one", IsEnabled = false });
+                foreach (var name in remotes)
+                {
+                    var remote = name; // capture per-iteration for the closure
+                    var mi = new MenuItem { Header = $"{CloudPath.Scheme}{remote}/" };
+                    mi.Click += (_, _) => NavigatePanelToCloud(side, remote);
+                    items.Add(mi);
+                }
+                items.AddRange(await MountMenuItemsAsync(side, remotes));
             }
 
-            items.AddRange(await MountMenuItemsAsync(side, remotes));
             var flyout = new MenuFlyout { ItemsSource = items };
             flyout.ShowAt(anchor);
+        }
+
+        /// <summary>Opens the Linux Servers dialog; its "Open in … panel" buttons navigate a panel.</summary>
+        private void ShowServersDialog()
+        {
+            var dialog = new ServersDialog((side, uri) => NavigatePanelTo(side, uri));
+            dialog.ShowDialog(this);
         }
 
         /// <summary>Opens a non-modal recursive search window rooted at the given panel's current folder.</summary>

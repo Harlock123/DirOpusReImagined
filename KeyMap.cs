@@ -22,7 +22,7 @@ namespace DirOpusReImagined
         GoToFolder,
         Bookmark1, Bookmark2, Bookmark3, Bookmark4, Bookmark5, Bookmark6, Bookmark7, Bookmark8, Bookmark9,
         CommandLine, FolderTree, SyncJobs,
-        ReplaceInFiles, Trash, Slideshow, HexEditor, MediaTools, Devices, ConnectServer, DesktopIntegration, CheckUpdates, SystemTags,
+        ReplaceInFiles, Trash, Slideshow, HexEditor, MediaTools, Devices, ConnectServer, LinuxServers, DesktopIntegration, CheckUpdates, SystemTags,
         RunScript, PreviousVersions, SimilarPhotos, PhotoPrivacy, PdfTools, ExtractHere, TestArchive, AdminDelete, AdminCopy, AdminMove, AdminRename, AdminNewFolder, CopyShareLink, Settings,
     }
 
@@ -186,6 +186,7 @@ namespace DirOpusReImagined
             new(ShortcutCommand.MediaTools, "Convert audio and video (ffmpeg)", ""),
             new(ShortcutCommand.Devices, "Drives and devices (space, eject)", ""),
             new(ShortcutCommand.ConnectServer, "Connect to server (SFTP, SMB, FTP, WebDAV)", ""),
+            new(ShortcutCommand.LinuxServers, "Linux servers (SFTP, kept in Configuration.xml)", ""),
             new(ShortcutCommand.DesktopIntegration, "Open folders in DORI from other programs", ""),
             new(ShortcutCommand.CheckUpdates, "Check for updates", ""),
             new(ShortcutCommand.SystemTags, "Keep labels on the files too (on / off)", ""),

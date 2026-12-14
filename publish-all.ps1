@@ -96,7 +96,15 @@ foreach ($target in $Targets) {
         Write-Warning "config '$srcCfg' not found; using whatever the build emitted"
     }
 
-    # Tidy up stray artifacts so the folder is just exe + config + Assets.
+    # The user guide travels with the program.
+    $guide = Join-Path "docs" (Join-Path "manual" "DORI-User-Guide.pdf")
+    if (Test-Path -LiteralPath $guide) {
+        Copy-Item -LiteralPath $guide -Destination $outDir -Force
+    } else {
+        Write-Warning "$guide not found; the zip has no user guide"
+    }
+
+    # Tidy up stray artifacts so the folder is just exe + config + Assets + the guide.
     Get-ChildItem -Path $outDir -Filter *.pdb -ErrorAction SilentlyContinue | Remove-Item -Force
     $binPath = Join-Path $outDir "bin"
     if (Test-Path $binPath) { Remove-Item -Recurse -Force $binPath }

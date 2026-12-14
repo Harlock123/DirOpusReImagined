@@ -1,0 +1,8 @@
+{
+  "name": "dori-user-guide",
+  "private": true,
+  "description": "Builds the DORI user guide (build.sh)",
+  "dependencies": {
+    "docx": "9.5.1"
+  }
+}

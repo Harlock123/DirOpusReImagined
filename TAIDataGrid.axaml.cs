@@ -82,6 +82,7 @@ namespace DirOpusReImagined
         MediaTools,
         Devices,
         ConnectServer,
+        LinuxServers,
         DesktopIntegration,
         CheckUpdates,
         SystemTags,
@@ -4226,6 +4227,7 @@ namespace DirOpusReImagined
         private void MediaTools_Click(object sender, RoutedEventArgs e) => RaiseVerb(GridVerb.MediaTools);
         private void Devices_Click(object sender, RoutedEventArgs e) => RaiseVerb(GridVerb.Devices);
         private void ConnectServer_Click(object sender, RoutedEventArgs e) => RaiseVerb(GridVerb.ConnectServer);
+        private void LinuxServers_Click(object sender, RoutedEventArgs e) => RaiseVerb(GridVerb.LinuxServers);
         private void DesktopIntegration_Click(object sender, RoutedEventArgs e) => RaiseVerb(GridVerb.DesktopIntegration);
         private void CheckUpdates_Click(object sender, RoutedEventArgs e) => RaiseVerb(GridVerb.CheckUpdates);
         private void SystemTags_Click(object sender, RoutedEventArgs e) => RaiseVerb(GridVerb.SystemTags);

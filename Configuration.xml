@@ -238,4 +238,19 @@
        <Shortcut command="Copy" keys="F5, Ctrl+Shift+C" />   or   <Shortcut command="Delete" keys="" />
        The command names are listed in the README. -->
   <Shortcuts />
+  <!-- Linux servers, opened in a panel as sftp://Name/path (☁ button, or type the path). Add them here or
+       with the ☁ button's "Linux servers…" dialog. Password: the password itself (stored as plain text),
+       {ASK} to be asked once per run and never stored, or empty to log in with KeyFile or ssh-agent.
+       Port (22), KeyFile, StartPath and KnownHostsFile are optional. Example:
+    <Server>
+      <Name>APPSERVER01</Name>
+      <Host>appserver01.example.com</Host>
+      <Port>22</Port>
+      <User>appuser</User>
+      <Password>{ASK}</Password>
+      <StartPath>/home/appuser</StartPath>
+    </Server>
+  -->
+  <Servers>
+  </Servers>
 </Settings>

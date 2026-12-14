@@ -73,6 +73,7 @@
 							<MenuItem Name="TrashMenuItem" Header="Trash (put back, empty)…" Click="Trash_Click"/>
 							<MenuItem Name="DevicesMenuItem" Header="Drives and Devices…" Click="Devices_Click"/>
 							<MenuItem Name="ConnectServerMenuItem" Header="Connect to Server (SFTP, SMB, FTP, WebDAV)…" Click="ConnectServer_Click"/>
+							<MenuItem Name="LinuxServersMenuItem" Header="Linux Servers…" Click="LinuxServers_Click"/>
 							<MenuItem Name="CopyShareLinkMenuItem" Header="Copy Share Link (cloud)" Click="CopyShareLink_Click"/>
 							<Separator/>
 							<MenuItem Name="SecureDeleteMenuItem" Header="Securely Delete (overwrite first)…" Click="SecureDelete_Click"/>

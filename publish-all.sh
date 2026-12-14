@@ -5,6 +5,7 @@
 #   - a single-file executable (managed + native libraries bundled inside it)
 #   - Configuration.xml         (kept SEPARATE from the exe, platform-appropriate, user-editable)
 #   - Assets/                   (icons the app loads from disk at runtime)
+#   - DORI-User-Guide.pdf       (the user guide, from docs/manual)
 # A release .zip per platform is also written to dist/.
 #
 # Usage:
@@ -84,7 +85,14 @@ build_one() {
         echo "   WARNING: config '${src_cfg}' not found; using whatever the build emitted" >&2
     fi
 
-    # Tidy up stray artifacts so the folder is just exe + config + Assets.
+    # The user guide travels with the program.
+    if [ -f "docs/manual/DORI-User-Guide.pdf" ]; then
+        cp "docs/manual/DORI-User-Guide.pdf" "${outdir}/"
+    else
+        echo "   WARNING: docs/manual/DORI-User-Guide.pdf not found; the zip has no user guide" >&2
+    fi
+
+    # Tidy up stray artifacts so the folder is just exe + config + Assets + the guide.
     rm -f "${outdir}"/*.pdb "${outdir}/.DS_Store"
     rm -rf "${outdir}/bin"
 

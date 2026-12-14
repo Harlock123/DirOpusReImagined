@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -33,7 +34,7 @@ public sealed class RcloneClient : IDisposable
     public async Task<JsonDocument> PostAsync(string endpoint, object? body = null, CancellationToken ct = default)
     {
         var json = body is null ? "{}" : JsonSerializer.Serialize(body);
-        var logLine = $"POST {endpoint}  body={json}";
+        var logLine = $"POST {endpoint}  body={Redact(json)}";
         AppendRequestLog(logLine);
 
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
@@ -47,12 +48,25 @@ public sealed class RcloneClient : IDisposable
 
         if (!resp.IsSuccessStatusCode)
         {
-            AppendRequestLog($"  -> {(int)resp.StatusCode} {resp.StatusCode}: {respBody}");
-            throw new HttpRequestException($"{(int)resp.StatusCode} {resp.StatusCode}: {respBody}");
+            // rclone echoes the request in its error, so a server's obscured password would be in it.
+            var shown = Redact(respBody);
+            AppendRequestLog($"  -> {(int)resp.StatusCode} {resp.StatusCode}: {shown}");
+            throw new HttpRequestException($"{(int)resp.StatusCode} {resp.StatusCode}: {shown}");
         }
 
         return JsonDocument.Parse(respBody);
     }
+
+    // "pass": "...", with JSON escapes inside the value allowed.
+    private static readonly Regex SecretValue = new(
+        @"(""(?:pass|key_file_pass|clear|obscured)""\s*:\s*"")(?:[^""\\]|\\.)*("")",
+        RegexOptions.Compiled);
+
+    /// <summary>
+    /// Hides passwords in a request or reply before it is logged or shown: a server's (obscured, but
+    /// reversible) "pass", and both sides of core/obscure.
+    /// </summary>
+    public static string Redact(string json) => SecretValue.Replace(json, "$1***$2");
 
     private static void AppendRequestLog(string line)
     {

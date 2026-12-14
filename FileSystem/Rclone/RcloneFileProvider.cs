@@ -253,8 +253,8 @@ public sealed class RcloneFileProvider : IFileProvider
         var d = CloudPath.Parse(dst);
         Post("sync/move", new Dictionary<string, object>
         {
-            ["srcFs"] = $"{s.Fs}{s.Path}",
-            ["dstFs"] = $"{d.Fs}{d.Path}",
+            ["srcFs"] = s.RootedFs,
+            ["dstFs"] = d.RootedFs,
             ["createEmptySrcDirs"] = true,
         }).Dispose();
         RcloneListCache.Clear();
@@ -269,7 +269,7 @@ public sealed class RcloneFileProvider : IFileProvider
             {
                 using var doc = Post("operations/size", new Dictionary<string, object>
                 {
-                    ["fs"] = $"{cp.Fs}{cp.Path}",
+                    ["fs"] = cp.RootedFs,
                 });
                 return doc.RootElement.TryGetProperty("bytes", out var b) && b.ValueKind == JsonValueKind.Number
                     ? b.GetInt64() : 0L;
@@ -288,7 +288,7 @@ public sealed class RcloneFileProvider : IFileProvider
         var cp = CloudPath.Parse(path);
 
         // Serve repeat listings (revisits, post-operation refreshes) from the short-TTL cache.
-        var cacheKey = $"{cp.Fs} {cp.Path} {(dirsOnly ? 'd' : '-')}{(filesOnly ? 'f' : '-')}";
+        var cacheKey = $"{cp.FullUri} {(dirsOnly ? 'd' : '-')}{(filesOnly ? 'f' : '-')}";
         if (RcloneListCache.TryGet(cacheKey, out var cached)) return cached;
 
         // ListWithRetry throws on persistent failure (after retries) rather than returning nothing,
@@ -419,7 +419,7 @@ public sealed class RcloneFileProvider : IFileProvider
 
         var flags = name.StartsWith('.') ? FileEntryFlags.Hidden : FileEntryFlags.None;
         var attr = isDir ? "DIR" : "FILE";
-        var fullUri = new CloudPath(parent.Remote, relPath).FullUri;
+        var fullUri = parent.WithPath(relPath).FullUri;
 
         return new FileEntry(fullUri, name, isDir, isDir ? 0 : size, modTime, flags, attr);
     }

@@ -6,6 +6,9 @@ This is **DirOpusReImagined** - a modern cross-platform file manager inspired by
 
 <sub>The two-panel main window (Solarized Light theme). More screenshots — themes, dialogs, cloud setup — in the [Screenshots](#screenshots) section below.</sub>
 
+📖 **User guide:** [PDF](docs/manual/DORI-User-Guide.pdf) · [Word](docs/manual/DORI-User-Guide.docx), with pictures, from the two panels to Linux servers and the cloud. It is also in every download (`DORI-User-Guide.pdf`, beside the program) and attached to every release as
+[DORI-User-Guide.pdf](https://github.com/Harlock123/DirOpusReImagined/releases/latest/download/DORI-User-Guide.pdf).
+
 ## What It Does
 
 It's a **dual-panel file manager** built with .NET 10 and Avalonia that runs on Windows, macOS, and Linux. Think of it as a professional-grade file browser with two independent panels side-by-side for efficient file management.
@@ -410,6 +413,7 @@ Any of the commands below can be given different keys, or none, in a `<Shortcuts
 | `MediaTools` | Convert audio and video (ffmpeg) | — |
 | `Devices` | Drives and devices (space, eject) | — |
 | `ConnectServer` | Connect to server (SFTP, SMB, FTP, WebDAV) | — |
+| `LinuxServers` | Linux servers (SFTP, kept in Configuration.xml) | — |
 | `DesktopIntegration` | Open folders in DORI from other programs | — |
 | `CheckUpdates` | Check for updates | — |
 | `SystemTags` | Keep labels on the files too (on / off) | — |
@@ -521,6 +525,14 @@ Any of the commands below can be given different keys, or none, in a `<Shortcuts
 - Automatic rclone download on first use, with live progress UI
 - Lazy daemon startup — no overhead until you actually use cloud storage
 - Dedicated diagnostics dialog showing binary location, configured remotes, live daemon log, and recent API requests
+
+### Linux Servers (SFTP)
+- Alongside [Connect to Server](#connect-to-server): servers kept in DORI's own `Configuration.xml` rather than as rclone remotes
+- Open any Linux (or other SSH) server in a panel as `sftp://<name>/<path>` and copy files between it and the other panel, both ways, with progress, conflict prompts, compare and sync
+- Servers live in the `<Servers>` section of `Configuration.xml`: a name, the host (DNS name or IP address), port, user and password
+- Password `{ASK}`: asked for the first time the server is opened in each run, checked on the spot, and kept only in memory, so no password sits in a config file. Or log in with a key file or ssh-agent
+- The ☁ button lists your servers; **Linux servers…** adds, edits, tests and removes them
+- See [Linux Servers (SFTP)](#linux-servers-sftp) below
 
 ### Navigation
 - **Go to Folder** (**Ctrl/Cmd+G**, or right-click → **Go to Folder…**): one list of your bookmarks, both panels' tabs, the other panel, recent folders, the home folder and the disk catalogues' drives. Type part of a name or path to narrow it, ↑ ↓ and Enter to go; a full path (or `~/Music`) typed in goes straight there. **Ctrl/Cmd+1…9** go to the first nine bookmarks
@@ -844,6 +856,7 @@ The `<Content></Content>` Parameter is the text that will appear on the button i
 | `%BUTTONCONFIG%` | Opens the button-definition editor for the 36 action buttons |
 | `%DRIVEINFO%` | Opens the Drive Information dialog showing mounted volumes |
 | `%RCLONEDIAG%` | Opens the rclone Diagnostics dialog — binary location, daemon state, configured remotes (with Delete), live log, and an **Install rclone** button if it's missing |
+| `%SERVERS%` | Opens the Linux Servers dialog: add, edit, test and remove the SFTP servers kept in `Configuration.xml`, and open one in either panel (see [Linux Servers (SFTP)](#linux-servers-sftp)) |
 | `%RCLONECONFIG%` | Opens the Add Remote dialog directly — pick a provider, fill the form (OAuth handled automatically for Google Drive / OneDrive / Dropbox / etc.), and the new remote appears as `cloud://<name>/` in any panel |
 
 Example — adding a button that opens the cloud configuration dialog:
@@ -920,6 +933,105 @@ edit directly or from the **System Wide Settings** tab of the Button Configurati
 
 This is separate from any terminal-launching command buttons you may have configured — those still
 work exactly as before.
+
+## Linux Servers (SFTP)
+
+Either panel can show a folder on a Linux server (or anything else that speaks SSH: a NAS, a Mac, a
+Windows machine running OpenSSH), and you can copy files to and from it like any other folder:
+select files in the local panel, press **F5** or **copy →**, and they land in the server folder
+showing in the other panel. Moving, deleting, making folders, renaming, compare and sync all work
+too, with the usual progress window and overwrite prompts.
+
+**Linux servers or Connect to Server?** [Connect to Server](#connect-to-server) opens SFTP, SMB, FTP
+and WebDAV servers by saving each as an rclone remote, with its password kept (obscured) in rclone's
+config. Linux servers are for the SSH machines you use every day: they live in DORI's own
+`Configuration.xml` (easy to copy to another computer or hand to a colleague), and with `{ASK}` no
+password is stored anywhere.
+
+| Opening a server: DORI asks for the password | Files copied to the server |
+|---|---|
+| ![The password prompt for APPSERVER01](ScreenShots/Linux_Server_Login.png) | ![Local files on the left, the server's /var/app/drop on the right](ScreenShots/Linux_Server_Copied.png) |
+
+### Adding a server
+
+Click the **☁** button above either panel and choose **Linux servers…** (or give a command button
+the Action `%SERVERS%`). Fill in:
+
+| Field | |
+|---|---|
+| **Name** | What the server is called in DORI and in its paths: `sftp://APPSERVER01/…`. Letters, digits, `-`, `_` and `.` |
+| **Host** | The server's DNS name (`VAPROSTERAPP01`, `app01.example.com`) or IP address |
+| **Port** | 22 unless the server says otherwise |
+| **User** | The account to log in as |
+| **Password** | Tick **Ask for the password when connecting** (stored as `{ASK}`), type the password (stored as plain text), or leave it empty to use a key file or ssh-agent |
+| **Key file** | Optional: a private key, such as `~/.ssh/id_ed25519` |
+| **Start folder** | Optional: where the server opens, such as `/home/appuser` (otherwise `/`) |
+| **Known hosts file** | Optional: such as `~/.ssh/known_hosts`. When set, DORI refuses a server whose host key isn't in it or has changed |
+
+**Test connection** logs in and lists the start folder, **Save** writes the list to
+`Configuration.xml`, and **Open in left/right panel** opens the server straight away.
+
+| The ☁ menu | The Linux Servers dialog |
+|---|---|
+| ![The cloud button's menu, listing two servers](ScreenShots/Linux_Servers_Menu.png) | ![The Linux Servers dialog](ScreenShots/Linux_Servers_Dialog.png) |
+
+### In Configuration.xml
+
+The dialog writes the `<Servers>` section; you can also edit it by hand (DORI reads it again each
+time the ☁ menu opens):
+
+```xml
+<Servers>
+  <Server>
+    <Name>VAPROSTERAPP01</Name>
+    <Host>VAPROSTERAPP01</Host>
+    <Port>22</Port>
+    <User>appuser</User>
+    <Password>{ASK}</Password>
+    <StartPath>/var/app</StartPath>
+  </Server>
+  <Server>
+    <Name>WEB02</Name>
+    <Host>10.20.30.42</Host>
+    <User>deploy</User>
+    <Password></Password>
+    <KeyFile>~/.ssh/id_ed25519</KeyFile>
+    <KnownHostsFile>~/.ssh/known_hosts</KnownHostsFile>
+  </Server>
+</Servers>
+```
+
+`Name` defaults to `Host`, and `Port` to 22. `KeyFile`, `StartPath` and `KnownHostsFile` are optional.
+
+### Passwords and `{ASK}`
+
+- **`{ASK}`** (recommended): the first time the server is opened in a run of DORI, from the ☁ menu, a
+  typed `sftp://` path, a restored tab or a bookmark, DORI asks for the password, tries it right
+  away (a wrong one is reported in the same box, so you can type it again), and keeps it in memory
+  until DORI closes. It is never written to disk: not to `Configuration.xml`, not to rclone's config,
+  and not to any log. **Forget server passwords** in the ☁ menu makes DORI ask again. If the
+  password stops working while DORI is open (changed, or the account locked), DORI forgets it and
+  asks again the next time you open the server.
+- **A password in the file** works, but it sits there as plain text.
+- **No password**: DORI logs in with `KeyFile`, or with keys loaded in your ssh-agent.
+
+### Paths
+
+A server path is the server's own absolute path: `sftp://APPSERVER01/var/app/drop` is `/var/app/drop`
+on APPSERVER01. Type one into a panel's path box, bookmark it, or keep it open in a tab, just like a
+local folder.
+
+### How it works, and what it needs
+
+Servers are reached through [rclone](https://rclone.org/)'s SFTP support, the same rclone DORI uses for
+cloud storage. If rclone isn't installed, DORI offers to download its own copy the first time you open
+a server (see [Step 1 — Install rclone](#step-1--install-rclone)). A server is described to rclone
+afresh with every request (an "on the fly" remote), so nothing about it is added to rclone's config.
+DORI hides passwords in the rclone Diagnostics dialog's request log and in error messages.
+
+Without a **Known hosts file**, DORI (like rclone) doesn't check the server's host key, which is fine
+on a trusted network. Set it to your `~/.ssh/known_hosts` (after connecting once with `ssh`) to have
+the key checked.
 
 ## Cloud Storage (rclone)
 
@@ -1880,6 +1992,15 @@ The `Assets` folder (containing button icons) must also be present alongside the
 ## Changelog
 
 Notable changes, most recent first. Dates reflect when the work was implemented.
+
+### 0.1.38.0 (2026-12-14) — Linux servers kept in Configuration.xml, {ASK} passwords & a user guide
+- **Linux servers (SFTP).** Either panel can open a folder on a Linux (or any SSH) server as `sftp://<name>/<path>`, and files copy, move, compare and sync between it and the other panel like any other folder. Unlike Connect to Server, which saves an rclone remote, these servers are kept in a new `<Servers>` section of `Configuration.xml` (name, host, port, user, password, and optionally a key file, start folder and known-hosts file).
+- **`{ASK}` passwords.** A server whose password is `{ASK}` asks for it the first time it is opened in each run, checks it on the spot, and keeps it only in memory, so passwords needn't sit in a config file. A server with no password logs in with a key file or ssh-agent.
+- **The ☁ button lists your servers** above Connect to Server and your cloud remotes, and **Linux servers…** (also the new `%SERVERS%` button action) opens a dialog to add, edit, test and remove them and open one in either panel.
+- **Passwords are hidden** in the rclone Diagnostics request log and in error messages.
+- **Copy destinations on servers, clouds and archives use `/` on Windows too**, rather than gaining a `\` before the file name.
+- **Fix: rclone on the PATH is found on Linux systems without `which`** (Arch, Omarchy and others). DORI now searches the PATH itself.
+- **A PDF user guide** ([docs/manual](docs/manual/DORI-User-Guide.pdf)) with pictures, also shipped in every download and attached to every release.
 
 ### 0.1.37.0 (2026-11-17) — Scripts, previous versions, similar photos, PDF tools and more
 - **Scripts and remote control**: a small command language (go, select, copy, if exists…) for buttons (`%SCRIPT%`), the Run Script window, and other programs (`DORI --cmd "…"`, `DORI --script file.dori`) talking to the running DORI.

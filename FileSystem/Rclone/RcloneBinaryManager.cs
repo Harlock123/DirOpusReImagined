@@ -167,30 +167,26 @@ public sealed class RcloneBinaryManager
         return (os, arch);
     }
 
+    /// <summary>
+    /// The first <paramref name="name"/> (name.exe on Windows) on the PATH, searched here rather than with
+    /// `which`, which many Linux systems (Arch among them) don't install.
+    /// </summary>
     private static string? FindOnPath(string name)
     {
-        var finder = OperatingSystem.IsWindows() ? "where" : "/usr/bin/which";
-        try
+        var file = OperatingSystem.IsWindows() ? name + ".exe" : name;
+        var path = Environment.GetEnvironmentVariable("PATH") ?? "";
+        foreach (var dir in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
         {
-            var psi = new ProcessStartInfo
+            try
             {
-                FileName = finder,
-                Arguments = name,
-                RedirectStandardOutput = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            };
-            using var p = Process.Start(psi);
-            if (p is null) return null;
-            string output = p.StandardOutput.ReadToEnd();
-            p.WaitForExit(3000);
-            if (p.ExitCode != 0) return null;
-            var first = output.Split('\n')[0].Trim();
-            return string.IsNullOrEmpty(first) ? null : first;
+                var candidate = Path.Combine(dir.Trim('"'), file);
+                if (File.Exists(candidate)) return candidate;
+            }
+            catch
+            {
+                // A malformed PATH entry shouldn't stop the rest.
+            }
         }
-        catch
-        {
-            return null;
-        }
+        return null;
     }
 }

@@ -9,6 +9,8 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using DirOpusReImagined.FileSystem;
+using DirOpusReImagined.FileSystem.Rclone;
+using DirOpusReImagined.FileSystem.Servers;
 
 namespace DirOpusReImagined
 {
@@ -781,7 +783,7 @@ namespace DirOpusReImagined
 
             // now for some environmental stuff
             
-            if (Environment.OSVersion.Platform == PlatformID.Win32NT)
+            if (Environment.OSVersion.Platform == PlatformID.Win32NT && !result.Contains("://"))
             {
                 if (!result.EndsWith(@"\"))
                 {
@@ -789,7 +791,7 @@ namespace DirOpusReImagined
 
                 }
             }
-            else if (Environment.OSVersion.Platform == PlatformID.Unix || Environment.OSVersion.Platform == PlatformID.MacOSX)
+            else // Unix and macOS, and cloud://, sftp:// and archive:// paths everywhere
             {
                 if (!result.EndsWith(@"/"))
                 {
@@ -873,14 +875,18 @@ namespace DirOpusReImagined
             PanelPopulated?.Invoke(ThePanel);
         }
 
-        private static void PopulateFilePanelAsync(
+        private static async void PopulateFilePanelAsync(
             TaiDataGrid ThePanel, string PATHNAME, bool ShowHidden, SortSpec Sort, IFileProvider provider)
         {
+            // A server (sftp://) may need its password first: ask for it here, before listing, so every
+            // way of opening one (the cloud button, a typed path, a tab, a bookmark, Back) logs in the same way.
+            string? server = CloudPath.IsServerUri(PATHNAME) ? CloudPath.Parse(PATHNAME).Remote : null;
+
             // A cloud remote's first listing after launch can take ~20s while rclone spins up the
             // backend and refreshes its OAuth token; say so, so the panel doesn't look frozen.
             bool flat = IsFlat(ThePanel, PATHNAME);
-            var loadingText = provider.IsRemote
-                ? "Loading… (first cloud access can take ~20s)"
+            var loadingText = server is not null ? $"Connecting to {server}…"
+                : provider.IsRemote ? "Loading… (first cloud access can take ~20s)"
                 : flat ? "Listing every file below this folder…" : "Loading…";
             ThePanel.SuspendRendering = true;
             ThePanel.Items = new List<object>
@@ -889,7 +895,26 @@ namespace DirOpusReImagined
             };
             ThePanel.SuspendRendering = false;
 
-            Task.Run(() =>
+            if (server is not null)
+            {
+                bool loggedIn;
+                try { loggedIn = await ServerLogin.EnsureAsync(GetMainWindow, server); }
+                catch (Exception ex)
+                {
+                    loggedIn = false;
+                    await new MessageBox(ServerSessions.Explain(ex), "Server").ShowDialog(GetMainWindow());
+                }
+                if (!loggedIn)
+                {
+                    ThePanel.SuspendRendering = true;
+                    ThePanel.Items = new List<object>();
+                    ThePanel.SuspendRendering = false;
+                    PanelPopulated?.Invoke(ThePanel);
+                    return;
+                }
+            }
+
+            await Task.Run(() =>
             {
                 List<AFileEntry>? list = null;
                 Exception? error = null;
@@ -907,7 +932,19 @@ namespace DirOpusReImagined
                     if (error is not null)
                     {
                         ThePanel.Items = new List<object>();
-                        new MessageBox(error.Message, "Error").ShowDialog(GetMainWindow());
+                        string message = error.Message;
+                        if (server is not null)
+                        {
+                            message = ServerSessions.Explain(error);
+                            if (ServerSessions.IsLoginFailure(error))
+                            {
+                                // The password stopped working (changed, or the account locked): forget it,
+                                // so opening the server again asks afresh.
+                                ServerSessions.Forget(server);
+                                message += "\n\nOpen the server again to log in.";
+                            }
+                        }
+                        new MessageBox(message, "Error").ShowDialog(GetMainWindow());
                     }
                     else
                     {
@@ -1125,38 +1162,7 @@ namespace DirOpusReImagined
 
         private static void PopulateFilePanelAsync2(
             TaiDataGrid ThePanel, string PATHNAME, bool ShowHidden, IFileProvider provider)
-        {
-            ThePanel.SuspendRendering = true;
-            ThePanel.Items = new List<object>
-            {
-                new AFileEntry("Loading…", 0, true, 0, 0, ""),
-            };
-            ThePanel.SuspendRendering = false;
-
-            Task.Run(() =>
-            {
-                List<AFileEntry>? list = null;
-                Exception? error = null;
-                try { list = BuildFileListCore(provider, PATHNAME, ShowHidden); }
-                catch (Exception ex) { error = ex; }
-
-                Dispatcher.UIThread.Post(() =>
-                {
-                    ThePanel.SuspendRendering = true;
-                    if (error is not null)
-                    {
-                        ThePanel.Items = new List<object>();
-                        new MessageBox(error.Message, "Error").ShowDialog(GetMainWindow());
-                    }
-                    else
-                    {
-                        ThePanel.Items = list!.OfType<object>().ToList();
-                    }
-                    ThePanel.SuspendRendering = false;
-                    PanelPopulated?.Invoke(ThePanel);
-                });
-            });
-        }
+            => PopulateFilePanelAsync(ThePanel, PATHNAME, ShowHidden, SortSpec.Default, provider);
 
         /// <summary>
         /// Deletes a folder and its contents.
