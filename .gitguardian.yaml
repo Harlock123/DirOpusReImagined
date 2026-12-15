@@ -1,0 +1,6 @@
+# GitGuardian (ggshield) settings. The tests use made-up passwords to check that DORI hides them;
+# they are not secrets.
+version: 2
+secret:
+  ignored_paths:
+    - "tests/**"
