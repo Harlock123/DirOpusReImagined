@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:DirOpusReImagined"
         x:Class="DirOpusReImagined.HexEditorWindow"
+        Icon="/Assets/AppIcon.ico"
         Width="860" Height="640" MinWidth="640" MinHeight="320"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource WindowBackgroundBrush}"

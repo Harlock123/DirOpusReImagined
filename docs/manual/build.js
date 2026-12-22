@@ -150,9 +150,11 @@ TableOf(["System", "File"], [
   ["Linux (Intel/AMD, ARM)", "`…-linux-x64.zip`, `…-linux-arm64.zip`"],
 ], [3400, 5960]);
 Steps([
-  "Unzip it anywhere. The folder holds the program, `Configuration.xml` (your settings), the `Assets` folder and this guide, `DORI-User-Guide.pdf`.",
-  "Run `DirOpusReImagined.exe` on Windows, or `./DirOpusReImagined` on macOS and Linux. On macOS, right-click it and choose **Open** the first time, since it isn't signed.",
+  "Unzip it anywhere. On Windows and Linux the folder holds the program, `Configuration.xml` (your settings), the `Assets` folder and this guide, `DORI-User-Guide.pdf`. On macOS it holds `DirOpusReImagined.app` and this guide.",
+  "Run `DirOpusReImagined.exe` on Windows, or `./DirOpusReImagined` on Linux. On Linux, `./DirOpusReImagined install-desktop` puts DORI in the app launcher with its icon (run it again if you move the program; `uninstall-desktop` takes it out).",
+  "On macOS, open `DirOpusReImagined.app` (drag it to Applications if you like). It isn't signed with an Apple developer ID, so the first time macOS won't open it: choose **Done**, open **System Settings › Privacy & Security**, scroll down to the note about DirOpusReImagined and click **Open Anyway**. If macOS says instead that the app is damaged, it isn't: in Terminal, in the folder the app is in, run `xattr -dr com.apple.quarantine DirOpusReImagined.app` once.",
 ]);
+P("On macOS the app keeps nothing inside itself: its first start copies the default `Configuration.xml` and `BOOKMARKS.MD` to `~/Library/Application Support/dori/`, and DORI uses them there. `DirOpusReImagined --version` prints the version on any system.");
 P("Nothing else needs installing: .NET is inside the program. rclone, which DORI uses for servers and cloud storage, is offered as a download the first time you need it. **Check for Updates** (right-click → File Tools) says when a newer DORI is out.");
 H2("Where your settings are kept");
 P("DORI reads `Configuration.xml` from the first of these places that has one, and saves to the same file:");

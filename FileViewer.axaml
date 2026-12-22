@@ -5,6 +5,7 @@
         mc:Ignorable="d" d:DesignWidth="820" d:DesignHeight="600"
         xmlns:sc="clr-namespace:SyntaxColorizer.Controls;assembly=SyntaxColorizer"
         x:Class="DirOpusReImagined.FileViewer"
+        Icon="/Assets/AppIcon.ico"
         Width="820" Height="600" WindowStartupLocation="CenterOwner"
         Title="View">
 

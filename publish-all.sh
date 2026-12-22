@@ -8,6 +8,12 @@
 #   - DORI-User-Guide.pdf       (the user guide, from docs/manual)
 # A release .zip per platform is also written to dist/.
 #
+# macOS gets DirOpusReImagined.app instead: the program in Contents/MacOS, the icon and Info.plist from
+# packaging/macos, and the config, BOOKMARKS.MD and Assets in Contents/Resources (the first start copies the
+# config and bookmarks to ~/Library/Application Support/dori/; see AppBundle.cs). On a Mac the bundle is
+# signed ad hoc, which Apple silicon needs before it will run anything; anywhere else it is left unsigned, so
+# release builds for macOS are made on a Mac (CI uses a macos-15 runner for them).
+#
 # Usage:
 #   ./publish-all.sh                 # build all platforms
 #   ./publish-all.sh osx-arm64       # build only the listed RID(s)
@@ -56,6 +62,32 @@ config_for() {
 # Optional subset of RIDs from the command line (empty = build everything).
 SELECT="$*"
 
+# Puts a macOS target's published files in DirOpusReImagined.app, and signs it where codesign exists.
+make_app_bundle() {
+    local outdir="$1" app="$1/${APP_NAME}.app"
+    # CFBundleVersion is numbers and dots only: 0.3.0.0 goes in as 0.3.0.
+    local bundle_version
+    bundle_version="$(echo "${VERSION}" | cut -d. -f1-3)"
+
+    rm -rf "${app}"
+    mkdir -p "${app}/Contents/MacOS" "${app}/Contents/Resources"
+    mv "${outdir}/${APP_NAME}" "${app}/Contents/MacOS/${APP_NAME}"
+    chmod +x "${app}/Contents/MacOS/${APP_NAME}"
+    for item in Configuration.xml BOOKMARKS.MD Assets; do
+        [ -e "${outdir}/${item}" ] && mv "${outdir}/${item}" "${app}/Contents/Resources/"
+    done
+    cp Assets/AppIcon.icns "${app}/Contents/Resources/AppIcon.icns"
+    sed "s/__VERSION__/${bundle_version}/g" packaging/macos/Info.plist > "${app}/Contents/Info.plist"
+
+    if command -v codesign >/dev/null 2>&1; then
+        # Ad hoc (there's no developer ID): seals Info.plist, the icon and the resources into the signature.
+        codesign --force --sign - "${app}"
+        codesign --verify --deep --strict --verbose=2 "${app}"
+    else
+        echo "   NOTE: codesign not found; ${APP_NAME}.app is unsigned (Apple silicon won't run it until it is signed)" >&2
+    fi
+}
+
 build_one() {
     rid="$1"
     label="$2"
@@ -96,10 +128,13 @@ build_one() {
     rm -f "${outdir}"/*.pdb "${outdir}/.DS_Store"
     rm -rf "${outdir}/bin"
 
+    case "${rid}" in osx-*) make_app_bundle "${outdir}" ;; esac
+
     # Zip the platform folder for release distribution.
     mkdir -p "${DIST_BASE}"
     rm -f "${zip_path}"
-    ( cd "${OUT_BASE}" && zip -rq "../${zip_path}" "${rid}" )
+    # -y keeps any links as links; COPYFILE_DISABLE keeps macOS from adding ._ files.
+    ( cd "${OUT_BASE}" && COPYFILE_DISABLE=1 zip -rqy "../${zip_path}" "${rid}" )
     echo "   -> ${outdir}/   (zip: ${zip_path}, $(du -h "${zip_path}" | cut -f1))"
     echo ""
 }

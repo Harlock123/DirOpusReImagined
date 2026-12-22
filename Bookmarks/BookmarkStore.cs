@@ -37,8 +37,8 @@ namespace DirOpusReImagined.Bookmarks
         private static readonly Regex LinePattern =
             new(@"^\s*-\s*\[(?<name>[^\]]*)\]\((?<path>.*)\)\s*$", RegexOptions.Compiled);
 
-        /// <summary>Full path to BOOKMARKS.MD in the application's own folder.</summary>
-        public static string FilePath => System.IO.Path.Combine(AppContext.BaseDirectory, FileName);
+        /// <summary>Full path to BOOKMARKS.MD in the application's own folder (the user's dori folder for the macOS app bundle).</summary>
+        public static string FilePath => System.IO.Path.Combine(AppBundle.ProgramFolder, FileName);
 
         /// <summary>
         /// Reads all bookmarks. Returns an empty list if the file is missing or unreadable,

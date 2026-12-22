@@ -13,6 +13,20 @@ This is **DirOpusReImagined** - a modern cross-platform file manager inspired by
 
 It's a **dual-panel file manager** built with .NET 10 and Avalonia that runs on Windows, macOS, and Linux. Think of it as a professional-grade file browser with two independent panels side-by-side for efficient file management.
 
+## Install
+
+Download the zip for your system from the [latest release](https://github.com/Harlock123/DirOpusReImagined/releases/latest). Each has one self-contained program (no .NET to install), with its icon built in, and the user guide.
+
+- **Windows** (`win-x64`, `win-arm64`, `win-x86`): unzip and run `DirOpusReImagined.exe`. `Configuration.xml` and the `Assets` folder beside it belong with it; the config is yours to edit.
+- **macOS** (`osx-arm64` for Apple silicon, `osx-x64` for Intel): unzip and open `DirOpusReImagined.app` (drag it to Applications if you like). It isn't signed with an Apple developer ID, so the first time macOS won't open it: choose **Done**, then open **System Settings › Privacy & Security**, scroll down to the note about DirOpusReImagined and click **Open Anyway** (and again, with your password). After that it opens like any other app. If macOS says instead that the app "is damaged and can't be opened", it isn't: in Terminal, in the folder the app is in, clear the download mark once:
+  ```bash
+  xattr -dr com.apple.quarantine DirOpusReImagined.app
+  ```
+  The app keeps nothing inside itself: its first start copies the default `Configuration.xml` and `BOOKMARKS.MD` to `~/Library/Application Support/dori/`, where you edit them. (Coming from a version before 0.3.0, which ran from a plain folder? Copy your old `Configuration.xml` and `BOOKMARKS.MD` there, or use **Settings → Import**.)
+- **Linux** (`linux-x64`, `linux-arm64`): unzip and run `./DirOpusReImagined`. To put DORI in the app launcher with its icon, run `./DirOpusReImagined install-desktop` once (run it again if you move the program; `uninstall-desktop` takes it out). Right-click → **File Tools → Open Folders in DORI from Other Programs…** does the same and can also make DORI the default for folders.
+
+`DirOpusReImagined --version` prints the version and exits.
+
 ## Key Features
 
 ### Dual-Panel File Browsing
@@ -1950,12 +1964,16 @@ Output goes to `publish/<platform>/`:
 | Windows Intel/AMD 64-bit | `win-x64` | `publish/win-x64/DirOpusReImagined.exe` |
 | Windows Intel/AMD 32-bit | `win-x86` | `publish/win-x86/DirOpusReImagined.exe` |
 | Windows ARM | `win-arm64` | `publish/win-arm64/DirOpusReImagined.exe` |
-| macOS Intel | `osx-x64` | `publish/osx-x64/DirOpusReImagined` |
-| macOS Apple Silicon | `osx-arm64` | `publish/osx-arm64/DirOpusReImagined` |
+| macOS Intel | `osx-x64` | `publish/osx-x64/DirOpusReImagined.app` |
+| macOS Apple Silicon | `osx-arm64` | `publish/osx-arm64/DirOpusReImagined.app` |
 | Linux Intel/AMD | `linux-x64` | `publish/linux-x64/DirOpusReImagined` |
 | Linux ARM | `linux-arm64` | `publish/linux-arm64/DirOpusReImagined` |
 
 The `publish-all.sh` and `publish-all.ps1` scripts also produce per-platform zip files in `dist/` suitable for attaching to a GitHub release (`DirOpusReImagined-<version>-<rid>.zip`).
+
+For macOS, `publish-all.sh` makes `DirOpusReImagined.app` (the icon and `packaging/macos/Info.plist`, with the config, bookmarks and `Assets` in `Contents/Resources`) and, on a Mac, signs it ad hoc; Apple silicon won't run an unsigned one, so build the macOS zips on a Mac (CI does, on a `macos-15` runner). `publish-all.ps1` still makes plain folders for macOS.
+
+The app icon is drawn in `Assets/AppIcon.svg` (and `Assets/AppIcon-small.svg` for 16–24 px); `Assets/make-icons.sh` renders `AppIcon.ico`, `AppIcon.png` and `AppIcon.icns` from them.
 
 ### Publish a Single Platform
 
@@ -1992,6 +2010,13 @@ The `Assets` folder (containing button icons) must also be present alongside the
 ## Changelog
 
 Notable changes, most recent first. Dates reflect when the work was implemented.
+
+### 0.3.0.0 (2026-12-22) — An app icon, a macOS app and install-desktop
+- **DORI has its own icon** — its two file panels with a file being copied across — in the Windows `.exe`, on every window, in the macOS app and in the Linux launcher.
+- **macOS: `DirOpusReImagined.app`**, built and signed (ad hoc) on a Mac, so Finder and the Dock show it with its icon and it opens without a Terminal window. Its settings and bookmarks live in `~/Library/Application Support/dori/`; the first start puts the defaults there. See [Install](#install) for the one-time **Open Anyway** step.
+- **Linux: `DirOpusReImagined install-desktop`** adds DORI to the app launcher with its icon (`uninstall-desktop` removes it); the entry made by Open Folders in DORI from Other Programs now uses the icon too, and docks match DORI's windows to it.
+- **`--version`** (or `-v`) prints the version and exits.
+- Version 0.3.0 rather than 0.2.0: an old 2023 tag already has that name.
 
 ### 0.1.38.0 (2026-12-14) — Linux servers kept in Configuration.xml, {ASK} passwords & a user guide
 - **Linux servers (SFTP).** Either panel can open a folder on a Linux (or any SSH) server as `sftp://<name>/<path>`, and files copy, move, compare and sync between it and the other panel like any other folder. Unlike Connect to Server, which saves an rclone remote, these servers are kept in a new `<Servers>` section of `Configuration.xml` (name, host, port, user, password, and optionally a key file, start folder and known-hosts file).

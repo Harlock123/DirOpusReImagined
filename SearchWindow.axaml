@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="DirOpusReImagined.SearchWindow"
+        Icon="/Assets/AppIcon.ico"
         Width="720" Height="540" Title="Search"
         WindowStartupLocation="CenterOwner">
     <Grid Margin="12" RowDefinitions="auto,auto,auto,auto,*,auto">

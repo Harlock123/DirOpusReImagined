@@ -1,7 +1,8 @@
 # Every push: build and run the tests, then publish DirOpusReImagined for Windows, macOS and Linux on Intel/AMD and ARM with
 # publish-all.sh, the same script used by hand: a self-contained single-file program per platform, zipped with
 # that platform's Configuration.xml, the Assets folder and the user guide (docs/manual/DORI-User-Guide.pdf)
-# beside it; the guide is also attached to releases on its own. The zips are attached to the workflow run;
+# beside it; the guide is also attached to releases on its own. The macOS builds are made on a Mac, where
+# publish-all.sh puts the program in DirOpusReImagined.app with its icon and signs the bundle ad hoc. The zips are attached to the workflow run;
 # pushes to the default branch also refresh the "latest" pre-release, and a v* tag (e.g. v0.1.28) makes a
 # proper release.
 name: Build
@@ -33,15 +34,17 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '10.0.401' # pinned: 10.0.403 won't download (HTTP 409 from Microsoft, 2026-10-25)
       - name: Build
-        run: dotnet build DirOpusReImagined.csproj -c Release
+        run: dotnet build DirOpusReImagined.sln -c Release -warnaserror
       - name: Test
-        run: dotnet test tests/DirOpusReImagined.Tests/DirOpusReImagined.Tests.csproj -c Release
+        run: dotnet test tests/DirOpusReImagined.Tests/DirOpusReImagined.Tests.csproj -c Release --no-build
 
   publish:
     needs: build
-    runs-on: ubuntu-24.04  # pinned: ubuntu-latest moves to 26 on 2026-10-19
+    # The macOS builds are made on a Mac (Apple silicon), so Apple's own codesign can seal the app bundle and
+    # the arm64 one can be started there; the rest on Linux.
+    runs-on: ${{ startsWith(matrix.rid, 'osx-') && 'macos-15' || 'ubuntu-24.04' }}  # pinned: ubuntu-latest moves to 26 on 2026-10-19
     strategy:
       fail-fast: false
       matrix:
@@ -58,9 +61,39 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '10.0.401' # pinned: 10.0.403 won't download (HTTP 409 from Microsoft, 2026-10-25)
       - name: Publish ${{ matrix.rid }}
         run: bash publish-all.sh ${{ matrix.rid }}
+      - name: Check it is one file, with Skia and HarfBuzz inside
+        # One program to run: the native libraries are packed in and unpacked on the first start. The editable
+        # config, the bookmarks, the Assets folder and the guide sit beside it on purpose (in the .app on macOS).
+        shell: bash
+        run: |
+          dir="publish/${{ matrix.rid }}"
+          case "${{ matrix.rid }}" in
+            win-*)   program="$dir/DirOpusReImagined.exe";                          libs="libSkiaSharp.dll libHarfBuzzSharp.dll" ;;
+            linux-*) program="$dir/DirOpusReImagined";                              libs="libSkiaSharp.so libHarfBuzzSharp.so" ;;
+            osx-*)   program="$dir/DirOpusReImagined.app/Contents/MacOS/DirOpusReImagined"; libs="libSkiaSharp.dylib libHarfBuzzSharp.dylib" ;;
+          esac
+          python3 tools/check_single_file.py "$program" $libs \
+            --beside Configuration.xml --beside BOOKMARKS.MD --beside Assets --beside DORI-User-Guide.pdf
+      - name: Check it starts
+        # The Linux x64 build runs here, and the macOS arm64 one on the Apple silicon runner: each must print its
+        # version and exit without opening a window.
+        if: matrix.rid == 'linux-x64' || matrix.rid == 'osx-arm64'
+        shell: bash
+        run: |
+          version="$(grep -oE '<AssemblyVersion>[0-9]+\.[0-9]+\.[0-9]+' DirOpusReImagined.csproj | sed 's/<AssemblyVersion>//')"
+          if [[ "${{ matrix.rid }}" == osx-* ]]; then
+            app=publish/osx-arm64/DirOpusReImagined.app
+            codesign --display --verbose=2 "$app" 2>&1 | grep -E '^(Identifier|Format|Signature|Sealed Resources)'
+            plutil -lint "$app/Contents/Info.plist"
+            out="$("$app/Contents/MacOS/DirOpusReImagined" --version)"
+          else
+            out="$(publish/linux-x64/DirOpusReImagined --version)"
+          fi
+          echo "$out"
+          [[ "$out" == "DirOpusReImagined $version" ]]
       - uses: actions/upload-artifact@v7
         with:
           # Uploaded as-is (no zip around the zip): the artifact is named after the file.
@@ -82,7 +115,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: src
-          sparse-checkout: docs/manual/DORI-User-Guide.pdf
+          sparse-checkout: |
+            docs/manual/DORI-User-Guide.pdf
+            packaging/release-install.md
           sparse-checkout-cone-mode: false
       - name: Add the user guide
         # The guide is in every zip; it is also attached on its own, so the website can link straight to it.
@@ -94,9 +129,10 @@ jobs:
         run: |
           # Retry GitHub API calls a few times: a transient error must not leave a half-done release.
           retry() { for i in 1 2 3 4; do "$@" && return 0; echo "attempt $i failed: $*" >&2; sleep $((i * 15)); done; return 1; }
-          notes="Built automatically from ${GITHUB_SHA::7} on ${{ github.event.repository.default_branch }}. Unzip and run DirOpusReImagined (./DirOpusReImagined on Linux and macOS, DirOpusReImagined.exe on Windows); Configuration.xml beside it is yours to edit."
+          notes="Built automatically from ${GITHUB_SHA::7} on ${{ github.event.repository.default_branch }}. Unzip, then: on Windows run DirOpusReImagined.exe; on Linux run ./DirOpusReImagined, and ./DirOpusReImagined install-desktop to add it to the app launcher (Configuration.xml beside it is yours to edit); on macOS open DirOpusReImagined.app; the first time macOS won't open it (it isn't signed with an Apple developer ID), so click Open Anyway in System Settings, Privacy & Security (if it says the app is damaged instead, run xattr -dr com.apple.quarantine DirOpusReImagined.app in Terminal once, in the folder you unzipped it to). The user guide is DORI-User-Guide.pdf."
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            retry gh release create "$GITHUB_REF_NAME" artifacts/* --title "DirOpusReImagined $GITHUB_REF_NAME" --generate-notes
+            retry gh release create "$GITHUB_REF_NAME" artifacts/* --title "DirOpusReImagined $GITHUB_REF_NAME" \
+              --notes-file src/packaging/release-install.md --generate-notes  # how to install, then the changelog
           elif gh release view latest >/dev/null 2>&1; then
             # A rolling pre-release of the newest build, updated in place and never deleted: replace the
             # files first (the old release stays usable if this fails), then move the tag, then the notes.

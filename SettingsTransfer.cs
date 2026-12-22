@@ -29,7 +29,7 @@ namespace DirOpusReImagined
 
         /// <summary>The folder the settings are in now.</summary>
         public static string CurrentFolder => Path.GetDirectoryName(ConfigFile.Resolve()) ?? ".";
-        public static string ProgramFolder => AppContext.BaseDirectory.TrimEnd('/', '\\');
+        public static string ProgramFolder => AppBundle.ProgramFolder;
         public static string UserFolder => Path.GetDirectoryName(ConfigFile.GetWritablePath()) ?? ".";
 
         public static bool IsPortable => Same(CurrentFolder, ProgramFolder);

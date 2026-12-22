@@ -5,15 +5,24 @@
     <Nullable>enable</Nullable>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <AssemblyVersion>0.1.38.0</AssemblyVersion>
-    <FileVersion>0.1.38.0</FileVersion>
+    <AssemblyVersion>0.3.0.0</AssemblyVersion>
+    <FileVersion>0.3.0.0</FileVersion>
+    <!-- The .exe's icon on Windows (Explorer, shortcuts, the taskbar). Assets/make-icons.sh makes it from AppIcon.svg. -->
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     <NoWarn>$(NoWarn);CS0414;CS8602;CS8600;CS8601;CS8629;CS8604;CS8622;CS8618;CS8625;CS0219</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <None Remove=".gitignore" />
-      <Content Include="Assets\**\*">
+      <!-- The toolbar pictures, loaded from disk beside the program; the app icon's sources stay out. -->
+      <Content Include="Assets\**\*" Exclude="Assets\AppIcon*;Assets\make-icons.sh">
           <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Every window's icon (Icon="/Assets/AppIcon.ico"), built into the program. -->
+    <AvaloniaResource Include="Assets\AppIcon.ico" />
+    <!-- What install-desktop writes beside the Linux desktop entry. -->
+    <EmbeddedResource Include="Assets\AppIcon.png" LogicalName="AppIcon.png" />
   </ItemGroup>
   <ItemGroup>
     <TrimmerRootDescriptor Include="Roots.xml" />
@@ -34,7 +43,6 @@
     <!-- PDFsharp 6.2.4 asks for Pkcs 8.0.1, which has known vulnerabilities; this patched one is used instead. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
     <PackageReference Include="Tomlyn" Version="0.17.0" />
-    <PackageReference Include="YamlDotNet" Version="13.1.0" />
   </ItemGroup>
 
   <ItemGroup>

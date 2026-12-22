@@ -5,6 +5,7 @@
         mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="450"
         Width="700" Height="450" WindowStartupLocation="CenterOwner"
         x:Class="DirOpusReImagined.DriveInfoDialog"
+        Icon="/Assets/AppIcon.ico"
         Title="Drive Information"
         CanResize="True">
     <Grid Margin="12">

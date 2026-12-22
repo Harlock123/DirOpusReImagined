@@ -5,6 +5,7 @@
         mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="320"
         Width="400" Height="320" WindowStartupLocation="CenterOwner"
         x:Class="DirOpusReImagined.PermissionsDialog"
+        Icon="/Assets/AppIcon.ico"
         Title="File Permissions"
         CanResize="False">
     <Grid Margin="16">

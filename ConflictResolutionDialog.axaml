@@ -4,6 +4,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="520"
         x:Class="DirOpusReImagined.ConflictResolutionDialog"
+        Icon="/Assets/AppIcon.ico"
         Width="640" Height="520" MinWidth="480" MinHeight="320"
         Title="Some items already exist"
         WindowStartupLocation="CenterOwner">

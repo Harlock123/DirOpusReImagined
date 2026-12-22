@@ -121,7 +121,7 @@ namespace DirOpusReImagined
             var window = new Window
             {
                 Title = "Drive plugged in", Width = 420, SizeToContent = SizeToContent.Height, CanResize = false,
-                WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = panel,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = panel, Icon = this.Icon,
             };
             window.Bind(BackgroundProperty, window.GetResourceObservable("WindowBackgroundBrush"));
             void Done(string? side)

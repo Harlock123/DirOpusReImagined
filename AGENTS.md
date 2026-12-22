@@ -9,7 +9,7 @@ it safely.
 DirOpusReImagined ("DORI"), a two-panel file manager inspired by Directory Opus 4 on the Amiga, in C# on .NET 10
 (`net10.0`) and Avalonia 11.3. It runs on Windows, macOS and Linux. It browses local folders, archives (through
 `SharpCompress`) and cloud storage (through rclone), and previews files with the author's `SyntaxColorizer`
-control. The version is set in `DirOpusReImagined.csproj` (`AssemblyVersion`, currently 0.1.38.0).
+control. The version is set in `DirOpusReImagined.csproj` (`AssemblyVersion`, currently 0.3.0.0).
 
 ## Commands
 
@@ -225,7 +225,7 @@ Everything sits at the repository root; there is no `src/` folder.
   file.
 - **Per-platform defaults.** `publish-all.sh` copies the matching platform file in as `Configuration.xml`. A new
   setting or button usually belongs in all three files.
-- **Other stored files.** Bookmarks live in `BOOKMARKS.MD` beside the executable. Crash logs go to `crash.log` in
+- **Other stored files.** Bookmarks live in `BOOKMARKS.MD` beside the executable (in the user's dori folder for the macOS app). Crash logs go to `crash.log` in
   the same `dori` folder as the user config.
 - **Go through the provider.** File operations must call `ProviderRegistry.For(path)`, not `System.IO` directly,
   or archive and cloud paths break. Check `IsRemote` before slow per-item calls, and list remote folders off the UI
@@ -241,6 +241,22 @@ Everything sits at the repository root; there is no `src/` folder.
   `PreviewRegistry`.
 - **Warnings are partly silenced.** The csproj's `NoWarn` hides several nullable warnings (CS8600 to CS8629 and
   others). Don't add to the list to hide new problems.
+- **The icon** is drawn in `Assets/AppIcon.svg` (and `AppIcon-small.svg`, on a pixel grid for 16 to 24 px).
+  `Assets/make-icons.sh` renders them into `AppIcon.ico` (the .exe's `ApplicationIcon`, and every window's `Icon`),
+  `AppIcon.png` (built in for `install-desktop`) and `AppIcon.icns`; commit what it writes. A new window needs
+  `Icon="/Assets/AppIcon.ico"` (one built in code: `Icon = this.Icon` from its owner). The `AppIcon*` files stay out
+  of the `Assets` folder copied beside the program. `DesktopIntegration.WindowClass` must stay the assembly's name.
+- **The macOS app bundle.** `publish-all.sh` puts macOS builds in `DirOpusReImagined.app` with `AppIcon.icns` and
+  `packaging/macos/Info.plist`, the config, `BOOKMARKS.MD` and `Assets` in `Contents/Resources`, then signs the bundle
+  ad hoc (on a Mac; CI builds them on `macos-15`). Nothing may be written inside a signed bundle, so `AppBundle`
+  sends what a portable copy keeps beside the program to the user's dori folder and seeds it on the first start: use
+  `AppBundle.ProgramFolder`, never `AppContext.BaseDirectory`, for files the program writes.
+- **One program, editable files beside it.** Publish with `PublishSingleFile` and
+  `IncludeNativeLibrariesForSelfExtract` (CI checks with `tools/check_single_file.py` that Skia and HarfBuzz are
+  inside). Not `IncludeAllContentForSelfExtract`: it would pack `Configuration.xml` and `BOOKMARKS.MD` inside and make
+  `AppContext.BaseDirectory` a temporary folder, so the config beside the program would be ignored and bookmarks lost.
+- **`--version`/`-v`** prints `DirOpusReImagined <version>` and exits (CI runs it on Linux x64 and macOS arm64);
+  `install-desktop`/`uninstall-desktop` are handled in `Program.Main` before anything else.
 - **Tracked build output.** A few files under `bin/Debug/net7.0` and `bin/Debug/net8.0` (icons and a config) are
   committed. Leave them alone, and don't commit other build output.
 

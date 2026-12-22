@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="DirOpusReImagined.SyncOptionsDialog"
+        Icon="/Assets/AppIcon.ico"
         Width="470" Height="260" Title="Sync Options"
         CanResize="False" WindowStartupLocation="CenterOwner">
     <Grid Margin="16" RowDefinitions="auto,auto,*,auto">

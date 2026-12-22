@@ -19,6 +19,10 @@ namespace DirOpusReImagined
     public static class DesktopIntegration
     {
         public const string DesktopFileName = "dori.desktop";
+        public const string InstallCommand = "install-desktop", UninstallCommand = "uninstall-desktop";
+
+        /// <summary>The window's class (Avalonia's X11 WM_CLASS is the assembly's name), so docks match DORI's windows to the entry.</summary>
+        public const string WindowClass = "DirOpusReImagined";
         private const string PreviousDefaultSetting = "PreviousFolderHandler";
 
         public static bool Supported => OperatingSystem.IsLinux() || OperatingSystem.IsWindows();
@@ -28,12 +32,22 @@ namespace DirOpusReImagined
 
         // ---- Linux ----
 
-        public static string ApplicationsFolder()
+        /// <summary>True for the command-line commands <c>install-desktop</c> and <c>uninstall-desktop</c>.</summary>
+        public static bool IsCommand(string[] args)
+            => args.Length > 0 && args[0].ToLowerInvariant() is InstallCommand or UninstallCommand;
+
+        /// <summary>Where the user's applications and icons live: <c>$XDG_DATA_HOME</c>, else <c>~/.local/share</c>.</summary>
+        public static string DataHome()
         {
             string? dataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            return Path.Combine(string.IsNullOrEmpty(dataHome) ? Path.Combine(home, ".local", "share") : dataHome, "applications");
+            return string.IsNullOrEmpty(dataHome) || !Path.IsPathRooted(dataHome) ? Path.Combine(home, ".local", "share") : dataHome;
         }
+
+        public static string ApplicationsFolder() => Path.Combine(DataHome(), "applications");
+
+        /// <summary>DORI's own icon, written beside the entry (the 512 px AppIcon.png built into the program).</summary>
+        public static string IconPath(string dataHome) => Path.Combine(dataHome, "icons", "hicolor", "512x512", "apps", "dori.png");
 
         /// <summary>The text of the .desktop entry for <paramref name="exe"/>.</summary>
         public static string DesktopEntry(string exe, string? icon)
@@ -50,6 +64,7 @@ namespace DirOpusReImagined
             sb.Append("Categories=System;FileTools;FileManager;Utility;\n");
             sb.Append("MimeType=inode/directory;\n");
             sb.Append("StartupNotify=true\n");
+            sb.Append("StartupWMClass=").Append(WindowClass).Append('\n');
             return sb.ToString();
         }
 
@@ -88,8 +103,7 @@ namespace DirOpusReImagined
 
             string apps = ApplicationsFolder();
             Directory.CreateDirectory(apps);
-            // DORI has no icon file of its own yet, so the desktop's standard file manager icon stands in.
-            const string icon = "system-file-manager";
+            string icon = WriteIcon(DataHome());
             File.WriteAllText(Path.Combine(apps, DesktopFileName), DesktopEntry(exe, icon));
             Run("update-desktop-database", out _, apps);
 
@@ -115,7 +129,20 @@ namespace DirOpusReImagined
             }
             string file = Path.Combine(ApplicationsFolder(), DesktopFileName);
             if (File.Exists(file)) File.Delete(file);
+            string icon = IconPath(DataHome());
+            if (File.Exists(icon)) File.Delete(icon);
             Run("update-desktop-database", out _, ApplicationsFolder());
+        }
+
+        /// <summary>Writes DORI's icon under <paramref name="dataHome"/>; gives back its path, or the desktop's standard file manager icon if it can't.</summary>
+        private static string WriteIcon(string dataHome)
+        {
+            using var png = typeof(DesktopIntegration).Assembly.GetManifestResourceStream("AppIcon.png");
+            if (png == null) return "system-file-manager";
+            string path = IconPath(dataHome);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            using (var file = File.Create(path)) png.CopyTo(file);
+            return path;
         }
 
         // ---- Windows ----

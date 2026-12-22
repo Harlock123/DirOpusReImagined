@@ -1205,7 +1205,7 @@ namespace DirOpusReImagined
             if (item.Bcontent.ToUpper().Trim() == "%DRIVEINFO%")
             {
                 DriveInfoDialog DI = new DriveInfoDialog();
-                DI.ShowDialog(this);
+                _ = DI.ShowDialog(this);
                 return;
             }
             if (item.Bcontent.ToUpper().Trim() == "%RCLONEDIAG%")
@@ -1276,7 +1276,7 @@ namespace DirOpusReImagined
 
                     PW.MessageText.Text = "Error: " + ex.Message;
 
-                    PW.ShowDialog(this);
+                    _ = PW.ShowDialog(this);
                 }
             }
         }
@@ -4487,6 +4487,10 @@ namespace DirOpusReImagined
             // 2. Executable's directory
             path = Path.Combine(AppContext.BaseDirectory, "Assets");
             if (Directory.Exists(path)) return path;
+
+            // 3. The macOS app bundle's Contents/Resources
+            path = AppBundle.AssetsFolder;
+            if (path != null && Directory.Exists(path)) return path;
 
             return null;
         }

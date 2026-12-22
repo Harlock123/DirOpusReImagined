@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="DirOpusReImagined.SlideshowWindow"
+        Icon="/Assets/AppIcon.ico"
         Width="1024" Height="720" WindowStartupLocation="CenterOwner"
         WindowState="FullScreen" Background="Black"
         Title="Slideshow">

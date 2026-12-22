@@ -6,6 +6,7 @@
         Width="360" MinHeight="150" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner"
         x:Class="DirOpusReImagined.MessageBox"
+        Icon="/Assets/AppIcon.ico"
         Title="MessageBox">
     <Grid>
         <Grid.RowDefinitions>

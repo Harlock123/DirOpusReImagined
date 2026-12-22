@@ -4,6 +4,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="200" d:DesignHeight="100"
         x:Class="DirOpusReImagined.PopUp"
+        Icon="/Assets/AppIcon.ico"
         Title="PopUp"
 		Background="{DynamicResource SurfaceBackgroundBrush}">
 	<TextBlock Name="TheText"

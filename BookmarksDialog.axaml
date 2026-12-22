@@ -4,6 +4,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="460"
         x:Class="DirOpusReImagined.BookmarksDialog"
+        Icon="/Assets/AppIcon.ico"
         Width="560" Height="460" WindowStartupLocation="CenterOwner"
         CanResize="True"
         Background="{DynamicResource WindowBackgroundBrush}"

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- AppIcon.svg with fewer, heavier shapes on a 16 px grid, so it still reads at 16 to 24 px.
+       make-icons.sh uses it for those sizes. -->
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="#1f2335"/>
+  <rect x="16" y="16" width="224" height="224" rx="40" fill="none" stroke="#7aa2f7" stroke-width="16"/>
+  <!-- the two panels, each with its coloured title bar -->
+  <rect x="48" y="48" width="64" height="128" fill="#c0caf5"/>
+  <rect x="48" y="48" width="64" height="32" fill="#7aa2f7"/>
+  <rect x="48" y="112" width="64" height="32" fill="#ff9e64"/>
+  <rect x="144" y="48" width="64" height="128" fill="#c0caf5"/>
+  <rect x="144" y="48" width="64" height="32" fill="#9ece6a"/>
+  <!-- the arrow across -->
+  <path d="M80 200 H160 M144 176 L176 200 L144 224" fill="none" stroke="#ff9e64" stroke-width="24"
+        stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>
